@@ -15,9 +15,11 @@ import img0104 from "@assets/IMG_0104_1776857871838.jpeg";
 import img0161 from "@assets/IMG_0161_1776857871838.jpeg";
 import img0294 from "@assets/IMG_0294_1776857871838.jpeg";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useGetSocialStats, getGetSocialStatsQueryKey } from "@workspace/api-client-react";
 
-function AnimatedNumber({ value }: { value: number }) {
-  const spring = useSpring(value, { mass: 0.8, stiffness: 75, damping: 15 });
+function AnimatedNumber({ value }: { value: number | null | undefined }) {
+  const safe = typeof value === "number" && !Number.isNaN(value) ? value : 0;
+  const spring = useSpring(safe, { mass: 0.8, stiffness: 75, damping: 15 });
   const display = useTransform(spring, (current) => {
     if (current >= 1000000) return (current / 1000000).toFixed(2) + "M";
     if (current >= 1000) return (current / 1000).toFixed(1) + "K";
@@ -25,10 +27,22 @@ function AnimatedNumber({ value }: { value: number }) {
   });
 
   useEffect(() => {
-    spring.set(value);
-  }, [spring, value]);
+    spring.set(safe);
+  }, [spring, safe]);
 
+  if (value == null) return <span className="text-white/40">—</span>;
   return <motion.span>{display}</motion.span>;
+}
+
+function timeAgo(iso: string | undefined): string {
+  if (!iso) return "syncing…";
+  const diff = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diff < 5) return "just now";
+  if (diff < 60) return `${diff}s ago`;
+  const m = Math.floor(diff / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  return `${h}h ago`;
 }
 
 const gallery = [
@@ -37,28 +51,23 @@ const gallery = [
 ];
 
 export default function Home() {
-  const [stats, setStats] = useState({
-    instagramFollowers: 248000,
-    instagramLikes: 1420000,
-    tiktokFollowers: 612000,
-    tiktokLikes: 8940000,
-    fanvueSubscribers: 14200
+  const social = useGetSocialStats({
+    query: {
+      queryKey: getGetSocialStatsQueryKey(),
+      refetchInterval: 30_000,
+      refetchOnWindowFocus: true,
+      staleTime: 15_000,
+    },
   });
+  const stats = social.data;
+
+  const [, forceTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => forceTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setStats((prev) => ({
-        instagramFollowers: prev.instagramFollowers + Math.floor(Math.random() * 5) + 1,
-        instagramLikes: prev.instagramLikes + Math.floor(Math.random() * 25) + 1,
-        tiktokFollowers: prev.tiktokFollowers + Math.floor(Math.random() * 10) + 1,
-        tiktokLikes: prev.tiktokLikes + Math.floor(Math.random() * 50) + 1,
-        fanvueSubscribers: prev.fanvueSubscribers + Math.floor(Math.random() * 2) + 1
-      }));
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
 
   const handlePrev = useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -193,13 +202,13 @@ export default function Home() {
                 <div className="flex flex-col">
                   <span className="text-[10px] text-white/40 uppercase tracking-widest mb-1 flex items-center gap-1"><FaUsers /> Followers</span>
                   <span className="text-xl font-bold text-white tracking-tight">
-                    <AnimatedNumber value={stats.instagramFollowers} />
+                    <AnimatedNumber value={stats?.instagram.followers} />
                   </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-white/40 uppercase tracking-widest mb-1 flex items-center gap-1"><FaHeart /> Likes</span>
+                  <span className="text-[10px] text-white/40 uppercase tracking-widest mb-1 flex items-center gap-1"><FaHeart /> Posts</span>
                   <span className="text-xl font-bold text-white tracking-tight">
-                    <AnimatedNumber value={stats.instagramLikes} />
+                    <AnimatedNumber value={stats?.instagram.videos} />
                   </span>
                 </div>
               </div>
@@ -214,13 +223,13 @@ export default function Home() {
                 <div className="flex flex-col">
                   <span className="text-[10px] text-white/40 uppercase tracking-widest mb-1 flex items-center gap-1"><FaUsers /> Followers</span>
                   <span className="text-xl font-bold text-white tracking-tight">
-                    <AnimatedNumber value={stats.tiktokFollowers} />
+                    <AnimatedNumber value={stats?.tiktok.followers} />
                   </span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[10px] text-white/40 uppercase tracking-widest mb-1 flex items-center gap-1"><FaHeart /> Likes</span>
                   <span className="text-xl font-bold text-white tracking-tight">
-                    <AnimatedNumber value={stats.tiktokLikes} />
+                    <AnimatedNumber value={stats?.tiktok.likes} />
                   </span>
                 </div>
               </div>
@@ -232,16 +241,21 @@ export default function Home() {
                 <IoDiamond size={16} /> <span>Fanvue</span>
               </div>
               <div className="flex flex-col">
-                <span className="text-[10px] text-pink-400/50 uppercase tracking-widest mb-1 flex items-center gap-1"><FaUsers /> Subscribers</span>
-                <span className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-rose-300 tracking-tight">
-                  <AnimatedNumber value={stats.fanvueSubscribers} />
-                </span>
+                <span className="text-[10px] text-pink-400/50 uppercase tracking-widest mb-1">Exclusive</span>
+                <a
+                  href="https://www.fanvue.com/mistanko"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-rose-300 tracking-tight hover:opacity-80 transition-opacity"
+                >
+                  Unlock
+                </a>
               </div>
             </div>
 
           </div>
           <div className="text-center text-[10px] text-white/30 uppercase tracking-widest pt-2">
-            Updated just now
+            {social.isError ? "Sync failed — retrying" : `Updated ${timeAgo(stats?.updatedAt)}`}
           </div>
         </motion.section>
 

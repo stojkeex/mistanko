@@ -8,3 +8,16 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface PlatformStat {
+  followers: number | null;
+  likes: number | null;
+  videos: number | null;
+}
+
+export interface SocialStats {
+  instagram: PlatformStat;
+  tiktok: PlatformStat;
+  fanvue: PlatformStat;
+  updatedAt: string;
+}

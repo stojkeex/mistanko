@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: social
+    description: Social media live stats
 paths:
   /healthz:
     get:
@@ -24,6 +26,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /social/stats:
+    get:
+      operationId: getSocialStats
+      tags: [social]
+      summary: Live social stats
+      description: Returns live follower/like counts scraped from public profile pages.
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialStats"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +48,35 @@ components:
           type: string
       required:
         - status
-
+    PlatformStat:
+      type: object
+      properties:
+        followers:
+          type: integer
+          nullable: true
+        likes:
+          type: integer
+          nullable: true
+        videos:
+          type: integer
+          nullable: true
+      required:
+        - followers
+        - likes
+        - videos
+    SocialStats:
+      type: object
+      properties:
+        instagram:
+          $ref: "#/components/schemas/PlatformStat"
+        tiktok:
+          $ref: "#/components/schemas/PlatformStat"
+        fanvue:
+          $ref: "#/components/schemas/PlatformStat"
+        updatedAt:
+          type: string
+      required:
+        - instagram
+        - tiktok
+        - fanvue
+        - updatedAt

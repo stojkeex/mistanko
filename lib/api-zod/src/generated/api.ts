@@ -14,3 +14,26 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns live follower/like counts scraped from public profile pages.
+ * @summary Live social stats
+ */
+export const GetSocialStatsResponse = zod.object({
+  instagram: zod.object({
+    followers: zod.number().nullable(),
+    likes: zod.number().nullable(),
+    videos: zod.number().nullable(),
+  }),
+  tiktok: zod.object({
+    followers: zod.number().nullable(),
+    likes: zod.number().nullable(),
+    videos: zod.number().nullable(),
+  }),
+  fanvue: zod.object({
+    followers: zod.number().nullable(),
+    likes: zod.number().nullable(),
+    videos: zod.number().nullable(),
+  }),
+  updatedAt: zod.string(),
+});

@@ -13,7 +13,7 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type { HealthStatus, SocialStats } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -92,6 +92,82 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns live follower/like counts scraped from public profile pages.
+ * @summary Live social stats
+ */
+export const getGetSocialStatsUrl = () => {
+  return `/api/social/stats`;
+};
+
+export const getSocialStats = async (
+  options?: RequestInit,
+): Promise<SocialStats> => {
+  return customFetch<SocialStats>(getGetSocialStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSocialStatsQueryKey = () => {
+  return [`/api/social/stats`] as const;
+};
+
+export const getGetSocialStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSocialStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSocialStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSocialStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSocialStats>>> = ({
+    signal,
+  }) => getSocialStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSocialStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSocialStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSocialStats>>
+>;
+export type GetSocialStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Live social stats
+ */
+
+export function useGetSocialStats<
+  TData = Awaited<ReturnType<typeof getSocialStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSocialStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSocialStatsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
