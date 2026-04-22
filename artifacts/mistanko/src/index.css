@@ -110,8 +110,8 @@
   --chart-4: 340 90% 65%;
   --chart-5: 350 80% 55%;
 
-  --app-font-sans: 'Outfit', sans-serif;
-  --app-font-serif: Georgia, serif;
+  --app-font-sans: 'Inter Tight', sans-serif;
+  --app-font-serif: 'Italiana', serif;
   --app-font-mono: Menlo, monospace;
   --radius: 1rem;
   
@@ -152,7 +152,7 @@
   }
 
   .glass {
-    @apply bg-white/5 backdrop-blur-md border border-white/10 shadow-[0_0_20px_rgba(255,20,147,0.1)];
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.5)];
   }
 }
 
@@ -197,5 +197,21 @@
   .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
   .border.active-elevate-2:not(.no-active-interaction-elevate)::after {
     inset: -1px;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-white via-white/90 to-pink-300;
+  }
+
+  .hairline-divider {
+    @apply h-[1px] w-full bg-gradient-to-r from-transparent via-pink-500/20 to-transparent;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
